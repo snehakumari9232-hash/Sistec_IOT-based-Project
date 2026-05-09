@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register – SISTec IoT 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Rajdhani', sans-serif; }
+    h1, .brand { font-family: 'Orbitron', monospace; }
+    .glass {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .glow-btn {
+      box-shadow: 0 0 16px rgba(56,189,248,0.5);
+      transition: box-shadow 0.3s;
+    }
+    .glow-btn:hover { box-shadow: 0 0 28px rgba(56,189,248,0.85); }
+    .grid-bg {
+      background-color: #0a0f1e;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.07) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+  </style>
+</head>
+<body class="grid-bg min-h-screen flex items-center justify-center text-white">
+
+  <div class="fixed top-0 left-1/2 -translate-x-1/2 w-96 h-48 bg-sky-500 opacity-10 rounded-full blur-3xl pointer-events-none"></div>
+
+  <div class="glass rounded-2xl p-10 w-full max-w-md shadow-2xl">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <p class="text-sky-400 text-xs tracking-widest uppercase mb-1">Sagar Institute of Science Technology &amp; Engineering</p>
+      <h1 class="brand text-2xl text-sky-300 leading-tight">SISTec IoT</h1>
+      <p class="text-slate-400 text-sm mt-1">Create Account • 2026</p>
+    </div>
+
+    <!-- Alert Box -->
+    <div id="alertBox" class="hidden mb-4 px-4 py-3 rounded-lg text-sm font-semibold"></div>
+
+    <!-- Register Form -->
+    <div class="space-y-5">
+      <div>
+        <label class="block text-slate-300 text-sm mb-1">Full Name</label>
+        <input id="name" type="text" placeholder="Rahul Sharma"
+          class="w-full bg-slate-800/60 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"/>
+      </div>
+      <div>
+        <label class="block text-slate-300 text-sm mb-1">Email Address</label>
+        <input id="email" type="email" placeholder="you@sistec.ac.in"
+          class="w-full bg-slate-800/60 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"/>
+      </div>
+      <div>
+        <label class="block text-slate-300 text-sm mb-1">Password</label>
+        <input id="password" type="password" placeholder="Min 6 characters"
+          class="w-full bg-slate-800/60 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"/>
+      </div>
+
+      <button onclick="handleRegister()"
+        class="glow-btn w-full bg-sky-500 hover:bg-sky-400 text-white font-bold py-3 rounded-lg transition text-lg tracking-wide">
+        CREATE ACCOUNT
+      </button>
+    </div>
+
+    <p class="text-center text-slate-400 text-sm mt-6">
+      Already have an account?
+      <a href="index.html" class="text-sky-400 hover:underline font-semibold">Login here</a>
+    </p>
+  </div>
+
+  <script>
+    function showAlert(msg, success) {
+      const box = document.getElementById("alertBox");
+      box.textContent = msg;
+      box.className = `mb-4 px-4 py-3 rounded-lg text-sm font-semibold ${success ? "bg-green-500/20 text-green-300 border border-green-500" : "bg-red-500/20 text-red-300 border border-red-500"}`;
+      box.classList.remove("hidden");
+    }
+
+    async function handleRegister() {
+      const name     = document.getElementById("name").value.trim();
+      const email    = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!name || !email || !password) {
+        showAlert("Please fill in all fields.", false);
+        return;
+      }
+      if (password.length < 6) {
+        showAlert("Password must be at least 6 characters.", false);
+        return;
+      }
+
+      const res  = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        showAlert("Account created! Redirecting to login...", true);
+        setTimeout(() => window.location.href = "/index.html", 1500);
+      } else {
+        showAlert(data.message || "Registration failed.", false);
+      }
+    }
+
+    document.addEventListener("keydown", e => { if (e.key === "Enter") handleRegister(); });
+  </script>
+</body>
+</html>

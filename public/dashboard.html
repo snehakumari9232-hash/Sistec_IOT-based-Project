@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard – SISTec IoT 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg-main: #020817;
+      --bg-card: rgba(15, 23, 42, 0.85);
+      --border: rgba(99, 179, 237, 0.15);
+      --accent-blue: #38bdf8;
+      --accent-orange: #fb923c;
+      --accent-green: #4ade80;
+      --accent-purple: #a78bfa;
+      --text-main: #e2e8f0;
+      --text-muted: #64748b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated Background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 0%, rgba(56,189,248,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 90% 100%, rgba(167,139,250,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 50%, rgba(251,146,60,0.04) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Grid overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .brand { font-family: 'Orbitron', monospace; }
+    .big-num { font-family: 'Orbitron', monospace; }
+
+    /* ── Glass Card ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .card:hover { transform: translateY(-2px); }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56,189,248,0.5), transparent);
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      background: rgba(2, 8, 23, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ── Pulse dot ── */
+    .pulse {
+      width: 10px; height: 10px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      animation: pulseAnim 2s infinite;
+      display: inline-block;
+    }
+    @keyframes pulseAnim {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(74,222,128,0.5); opacity: 1; }
+      50% { box-shadow: 0 0 0 8px rgba(74,222,128,0); opacity: 0.8; }
+    }
+
+    /* ── Sensor Cards ── */
+    .temp-card::after {
+      content: '🌡';
+      position: absolute;
+      right: -10px; top: -10px;
+      font-size: 100px;
+      opacity: 0.05;
+    }
+    .hum-card::after {
+      content: '💧';
+      position: absolute;
+      right: -10px; top: -10px;
+      font-size: 100px;
+      opacity: 0.05;
+    }
+
+    /* ── Glow Effects ── */
+    .glow-orange { box-shadow: 0 0 30px rgba(251,146,60,0.2), 0 0 60px rgba(251,146,60,0.05); }
+    .glow-blue   { box-shadow: 0 0 30px rgba(56,189,248,0.2), 0 0 60px rgba(56,189,248,0.05); }
+    .glow-purple { box-shadow: 0 0 30px rgba(167,139,250,0.2); }
+
+    /* ── Big Number ── */
+    .sensor-val {
+      font-size: clamp(60px, 10vw, 90px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    /* ── LCD Screen ── */
+    .lcd-screen {
+      background: #0a1a0a;
+      border: 2px solid #1a4a1a;
+      border-radius: 12px;
+      padding: 16px 24px;
+      font-family: 'Courier New', monospace;
+      font-size: 22px;
+      letter-spacing: 4px;
+      color: #4ade80;
+      text-shadow: 0 0 10px rgba(74,222,128,0.6);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 0 20px rgba(74,222,128,0.1);
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* ── Input ── */
+    .inp {
+      background: rgba(15,23,42,0.8);
+      border: 1px solid rgba(99,179,237,0.2);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: white;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 16px;
+      width: 100%;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      outline: none;
+    }
+    .inp:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+    }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      color: white;
+      font-family: 'Orbitron', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 0 20px rgba(14,165,233,0.3);
+      white-space: nowrap;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(14,165,233,0.5);
+    }
+    .btn-delete {
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.4);
+      border-radius: 8px;
+      padding: 5px 14px;
+      color: #f87171;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-delete:hover {
+      background: rgba(239,68,68,0.3);
+      border-color: #ef4444;
+    }
+
+    /* ── Table ── */
+    .tbl { width: 100%; border-collapse: collapse; }
+    .tbl th {
+      background: rgba(56,189,248,0.05);
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .tbl td {
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    .tbl tr:hover td { background: rgba(56,189,248,0.03); }
+    .tbl tr:last-child td { border-bottom: none; }
+
+    /* ── Section Label ── */
+    .sec-label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sec-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Badge ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-temp { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.3); }
+    .badge-hum  { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); }
+
+    /* ── Chart container ── */
+    .chart-wrap { position: relative; height: 260px; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius: 3px; }
+
+    /* ── Fade in ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.5s ease forwards; }
+    .fade-up:nth-child(1) { animation-delay: 0.1s; opacity: 0; }
+    .fade-up:nth-child(2) { animation-delay: 0.2s; opacity: 0; }
+    .fade-up:nth-child(3) { animation-delay: 0.3s; opacity: 0; }
+    .fade-up:nth-child(4) { animation-delay: 0.4s; opacity: 0; }
+
+    main { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════ NAVBAR ═══════════════ -->
+  <nav class="navbar">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <span class="pulse"></span>
+      <div>
+        <div class="brand" style="color:#38bdf8; font-size:18px; letter-spacing:2px;">SISTec IoT</div>
+        <div style="color:#475569; font-size:11px; letter-spacing:3px;">APPLICATION 2026</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="text-align:right;">
+        <div style="color:#94a3b8; font-size:12px;">Logged in as</div>
+        <div id="userName" style="color:#38bdf8; font-weight:700; font-size:16px;">...</div>
+      </div>
+      <a href="/api/logout"
+        style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#f87171; padding:8px 18px; border-radius:10px; font-size:13px; font-weight:600; text-decoration:none; transition:all 0.2s;"
+        onmouseover="this.style.background='rgba(239,68,68,0.25)'"
+        onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+        LOGOUT
+      </a>
+    </div>
+  </nav>
+
+  <main style="max-width:1200px; margin:0 auto; padding:28px 20px; display:flex; flex-direction:column; gap:28px;">
+
+    <!-- ═══ SECTION 1: Live Sensor Cards ═══ -->
+    <div>
+      <div class="sec-label">📡 Section 1 &nbsp;—&nbsp; Live Sensor Data</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;" id="sensorCards">
+
+        <!-- Temperature -->
+        <div class="card temp-card glow-orange fade-up" style="padding:32px; border-top:2px solid #fb923c;">
+          <div style="color:#fb923c; font-size:12px; letter-spacing:3px; text-transform:uppercase; margin-bottom:8px; font-weight:600;">🌡️ Temperature</div>
+          <div style="display:flex; align-items:flex-end; gap:12px; margin:16px 0;">
+            <div class="big-num sensor-val" id="tempVal" style="color:#fb923c;">--</div>
+            <div style="color:#7c3f00; font-size:32px; font-weight:700; padding-bottom:8px;">°C</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <span style="background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.2); color:#fb923c; padding:4px 12px; border-radius:20px; font-size:12px;" id="tempTime">--:-- --</span>
+            <span style="background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.2); color:#fb923c; padding:4px 12px; border-radius:20px; font-size:12px;" id="tempDate">--</span>
+          </div>
+        </div>
+
+        <!-- Humidity -->
+        <div class="card hum-card glow-blue fade-up" style="padding:32px; border-top:2px solid #38bdf8;">
+          <div style="color:#38bdf8; font-size:12px; letter-spacing:3px; text-transform:uppercase; margin-bottom:8px; font-weight:600;">💧 Humidity</div>
+          <div style="display:flex; align-items:flex-end; gap:12px; margin:16px 0;">
+            <div class="big-num sensor-val" id="humVal" style="color:#38bdf8;">--</div>
+            <div style="color:#0c4a6e; font-size:32px; font-weight:700; padding-bottom:8px;">%</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <span style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.2); color:#38bdf8; padding:4px 12px; border-radius:20px; font-size:12px;" id="humTime">--:-- --</span>
+            <span style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.2); color:#38bdf8; padding:4px 12px; border-radius:20px; font-size:12px;" id="humDate">--</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ CHART SECTION ═══ -->
+    <div>
+      <div class="sec-label">📈 Temperature &amp; Humidity Graph</div>
+      <div class="card glow-purple fade-up" style="padding:28px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:15px; font-weight:600; color:#cbd5e1;">Live Chart — Last 20 Readings</div>
+          <div style="display:flex; gap:16px;">
+            <span style="display:flex; align-items:center; gap:6px; font-size:13px; color:#fb923c;">
+              <span style="width:12px; height:3px; background:#fb923c; border-radius:2px; display:inline-block;"></span> Temperature
+            </span>
+            <span style="display:flex; align-items:center; gap:6px; font-size:13px; color:#38bdf8;">
+              <span style="width:12px; height:3px; background:#38bdf8; border-radius:2px; display:inline-block;"></span> Humidity
+            </span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sensorChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 2: LCD Control ═══ -->
+    <div>
+      <div class="sec-label">📺 Section 2 &nbsp;—&nbsp; LCD Display Control</div>
+      <div class="card fade-up" style="padding:28px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+          <div>
+            <div style="color:#94a3b8; font-size:13px; margin-bottom:12px; font-weight:500;">Send message to 16×2 LCD Screen</div>
+            <div style="display:flex; gap:10px; margin-bottom:8px;">
+              <input id="lcdText" type="text" maxlength="16" placeholder="Max 16 characters..."
+                class="inp" style="font-family:'Courier New', monospace; letter-spacing:2px; font-size:15px;"
+                oninput="updatePreview(this.value)"/>
+              <button class="btn-primary" onclick="sendLCD()">SEND</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#475569; padding:0 2px;">
+              <span id="charCount">0 / 16 characters</span>
+              <span id="lcdStatus"></span>
+            </div>
+          </div>
+
+          <!-- LCD Preview -->
+          <div>
+            <div style="color:#94a3b8; font-size:13px; margin-bottom:12px; font-weight:500;">LCD Preview</div>
+            <div class="lcd-screen">
+              <div style="width:100%; overflow:hidden;">
+                <div id="lcdLine1" style="min-height:28px;">SISTec IoT 2026</div>
+                <div style="color:#1a4a1a; font-size:14px; margin-top:4px;">▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 3: Records Table ═══ -->
+    <div>
+      <div class="sec-label" style="justify-content:space-between;">
+        <span>📋 Section 3 &nbsp;—&nbsp; All Sensor Records</span>
+        <div style="display:flex; gap:10px; align-items:center; margin-left:auto;">
+          <span id="totalCount" style="color:#475569; font-size:12px;"></span>
+          <button onclick="loadAll()" style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.2); color:#38bdf8; padding:5px 14px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:600;">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="card fade-up" style="overflow:hidden;">
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Temperature</th>
+                <th>Humidity</th>
+                <th>Time</th>
+                <th>Date</th>
+                <th style="text-align:center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTable">
+              <tr>
+                <td colspan="6" style="text-align:center; padding:40px; color:#334155;">
+                  Loading records...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Chart.js Script -->
+  <script>
+    let sensorChart = null;
+
+    // ── On Load ──────────────────────────────
+    window.onload = async function () {
+      const res  = await fetch("/api/me");
+      const data = await res.json();
+      if (!data.success) {
+        window.location.href = "/index.html";
+        return;
+      }
+      document.getElementById("userName").textContent = data.user.name;
+      initChart();
+      loadAll();
+      setInterval(loadAll, 15000); // Auto refresh every 15s
+    };
+
+    // ── Init Chart ────────────────────────────
+    function initChart() {
+      const ctx = document.getElementById("sensorChart").getContext("2d");
+      sensorChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: "Temperature (°C)",
+              data: [],
+              borderColor: "#fb923c",
+              backgroundColor: "rgba(251,146,60,0.08)",
+              borderWidth: 2.5,
+              pointBackgroundColor: "#fb923c",
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              tension: 0.4,
+              fill: true
+            },
+            {
+              label: "Humidity (%)",
+              data: [],
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56,189,248,0.08)",
+              borderWidth: 2.5,
+              pointBackgroundColor: "#38bdf8",
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              tension: 0.4,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "rgba(2,8,23,0.9)",
+              borderColor: "rgba(56,189,248,0.2)",
+              borderWidth: 1,
+              titleColor: "#94a3b8",
+              bodyColor: "#e2e8f0",
+              padding: 12,
+              callbacks: {
+                label: function(ctx) {
+                  const unit = ctx.datasetIndex === 0 ? "°C" : "%";
+                  return ` ${ctx.dataset.label.split(" ")[0]}: ${ctx.raw}${unit}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: "rgba(255,255,255,0.03)" },
+              ticks: { color: "#475569", font: { size: 11 }, maxTicksLimit: 8 }
+            },
+            y: {
+              grid: { color: "rgba(255,255,255,0.05)" },
+              ticks: { color: "#475569", font: { size: 11 } },
+              min: 0,
+              max: 100
+            }
+          }
+        }
+      });
+    }
+
+    // ── Update Chart ─────────────────────────
+    function updateChart(records) {
+      const last20 = records.slice(-20);
+      sensorChart.data.labels           = last20.map(r => r.time);
+      sensorChart.data.datasets[0].data = last20.map(r => r.temperature);
+      sensorChart.data.datasets[1].data = last20.map(r => r.humidity);
+      sensorChart.update("active");
+    }
+
+    // ── Load All Data ─────────────────────────
+    async function loadAll() {
+      await loadLatest();
+      await loadRecords();
+    }
+
+    // ── Load Latest ───────────────────────────
+    async function loadLatest() {
+      try {
+        const res  = await fetch("/api/latest");
+        const data = await res.json();
+        if (data.success) {
+          const r = data.record;
+          document.getElementById("tempVal").textContent  = r.temperature;
+          document.getElementById("humVal").textContent   = r.humidity;
+          document.getElementById("tempTime").textContent = r.time;
+          document.getElementById("tempDate").textContent = r.date;
+          document.getElementById("humTime").textContent  = r.time;
+          document.getElementById("humDate").textContent  = r.date;
+        } else {
+          document.getElementById("tempVal").textContent = "N/A";
+          document.getElementById("humVal").textContent  = "N/A";
+        }
+      } catch(e) { console.error(e); }
+    }
+
+    // ── Load Records ──────────────────────────
+    async function loadRecords() {
+      try {
+        const res  = await fetch("/api/records");
+        const data = await res.json();
+        const tbody = document.getElementById("recordsTable");
+
+        if (!data.records || data.records.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" style="text-align:center; padding:50px; color:#334155;">
+                <div style="font-size:32px; margin-bottom:10px;">📡</div>
+                <div>No records yet. Waiting for ESP8266...</div>
+                <div style="font-size:12px; margin-top:8px; color:#1e3a5f;">
+                  Test: <a href="/api/sensor?temp=25&hum=60" target="_blank" style="color:#38bdf8;">click here</a>
+                </div>
+              </td>
+            </tr>`;
+          updateChart([]);
+          return;
+        }
+
+        updateChart(data.records);
+        document.getElementById("totalCount").textContent = `Total: ${data.records.length} records`;
+
+        const records = [...data.records].reverse();
+        tbody.innerHTML = records.map((r, i) => `
+          <tr>
+            <td style="color:#475569; font-weight:600;">${i + 1}</td>
+            <td>
+              <span class="badge badge-temp">🌡 ${r.temperature} °C</span>
+            </td>
+            <td>
+              <span class="badge badge-hum">💧 ${r.humidity} %</span>
+            </td>
+            <td style="color:#94a3b8; font-size:13px;">${r.time}</td>
+            <td style="color:#94a3b8; font-size:13px;">${r.date}</td>
+            <td style="text-align:center;">
+              <button class="btn-delete" onclick="deleteRecord(${r.id})">🗑 Delete</button>
+            </td>
+          </tr>
+        `).join("");
+      } catch(e) { console.error(e); }
+    }
+
+    // ── Delete Record ─────────────────────────
+    async function deleteRecord(id) {
+      if (!confirm("Delete this record?")) return;
+      await fetch(`/api/records/${id}`, { method: "DELETE" });
+      loadAll();
+    }
+
+    // ── LCD ───────────────────────────────────
+    function updatePreview(val) {
+      document.getElementById("lcdLine1").textContent = val || " ";
+      document.getElementById("charCount").textContent = `${val.length} / 16 characters`;
+    }
+
+    async function sendLCD() {
+      const text = document.getElementById("lcdText").value.trim();
+      if (!text) {
+        setLCDStatus("⚠ Enter text first", "#fbbf24");
+        return;
+      }
+      const res  = await fetch("/api/lcd", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setLCDStatus("✅ Sent to LCD!", "#4ade80");
+        document.getElementById("lcdLine1").textContent = data.text;
+      } else {
+        setLCDStatus("❌ Failed", "#f87171");
+      }
+      setTimeout(() => setLCDStatus("", ""), 3000);
+    }
+
+    function setLCDStatus(msg, color) {
+      const el = document.getElementById("lcdStatus");
+      el.textContent = msg;
+      el.style.color = color;
+    }
+  </script>
+</body>
+</html>
